@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { daysUntilStart, trackEvent, tripLengthDays, truncate } from "../analytics/pendo";
 import { tripsApi, type NewTrip } from "../api/trips";
 import { TripForm } from "../components/TripForm";
 
@@ -11,7 +12,15 @@ export function NewTripPage() {
   const createTrip = async (trip: NewTrip) => {
     try {
       setError(null);
-      await tripsApi.create(trip);
+      const created = await tripsApi.create(trip);
+      // The trip was saved: records its non-personal details before going back to the list.
+      trackEvent("trip_created", {
+        tripId: created.id,
+        travelers: trip.travelers,
+        tripLengthDays: tripLengthDays(trip.startDate, trip.endDate),
+        daysUntilStart: daysUntilStart(trip.startDate),
+        destination: truncate(trip.destination),
+      });
       navigate("/trips");
     } catch (e) {
       setError((e as Error).message);
